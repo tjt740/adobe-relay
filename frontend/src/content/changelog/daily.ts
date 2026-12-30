@@ -15,10 +15,10 @@ export const changelogPreviews = [
 // Prepared release notes have no deployment date and are not rendered as shipped.
 // Move the entry into dailyUpdates on its actual Asia/Shanghai deployment date.
 export const pendingDailyUpdates: readonly Omit<DailyUpdate, 'date'>[] = [
-  { id: 'openaiImageKeyTest', type: 'fixed', sections: ['request', 'scope', 'validation'] },
 ]
 
 export const dailyOverviews: Readonly<Record<string, string>> = {
+  '2026-12-31': 'openaiImageKeyTest',
   '2026-11-12': 'clashCombined',
   '2026-11-11': 'adobeGroupMultiPricing',
   '2026-11-09': 'adobeGroupNaming',
@@ -36,6 +36,7 @@ export const dailyOverviews: Readonly<Record<string, string>> = {
 
 // Use the actual release date in Asia/Shanghai; multiple releases share one day.
 export const dailyUpdates: readonly DailyUpdate[] = [
+  { date: '2026-12-31', id: 'openaiImageKeyTest', type: 'fixed', sections: ['request', 'scope', 'validation'] },
   { date: '2026-11-12', id: 'accountCurrentStatusFilters', type: 'fixed' },
   { date: '2026-11-12', id: 'proxyHealthCapacity', type: 'improved', sections: ['reason', 'capacity', 'details', 'accounts', 'accuracy', 'boundary'] },
   { date: '2026-11-12', id: 'proxyReliability', type: 'improved', sections: ['reason', 'https', 'memory', 'diagnostics', 'preservation', 'validation', 'boundary'] },
