@@ -18,6 +18,7 @@ export default {
     },
     measurements: "发布准备实测与样本范围",
     overviews: {
+      openaiImageKeyTest: { title: '修正 OpenAI 图片连接检测', body: '使用官方 API Key 检测 GPT Image 时，按官方接口要求请求图片并读取默认返回的 Base64 数据。' },
       clashCombined: {'title': '订阅管理与 IP 容量详情完善', 'body': '新增订阅备注、手动优先级和增量导入；容量以彩色进度条呈现，支持查看暂停节点、关联账号与已记录的切换。保留今日 SS2022、HTTPS 检查、内存预警和错误诊断。'},
       proxyReliability: {"title": "代理 HTTPS 检查、内存预警与 403 诊断", "body": "补齐代理 HTTPS 检查和内存预警，细分 Adobe 拒绝记录；保留同日 SS / SS-2022 订阅兼容与在线扩容。"},
       clashShadowsocks: {"title": "SS / Shadowsocks-2022 订阅兼容与代理扩容", "body": "Base64 节点订阅新增 ss:// 解析，支持 Shadowsocks-2022 密钥和常见 SS 分享格式；同日代理内存在线扩容记录同步展示。"},
@@ -49,6 +50,15 @@ export default {
       }
     },
     "updates": {
+      openaiImageKeyTest: {
+        title: '修正 GPT Image 连接检测的参数错误',
+        body: '官方图片接口会拒绝旧的 response_format 参数，导致账号在测试连接时显示检测失败 400。',
+        sections: {
+          request: { title: '检测请求', body: '向 OpenAI 官方接口检测图片模型时，仅发送模型、提示词和数量，直接读取默认返回的 Base64 图片。' },
+          scope: { title: '适用范围', body: '仅涉及官方 API Key 图片检测。第三方兼容地址、OAuth 和业务出图请求保持原样。历史检测结果保留，重新检测会实际生成图片，可能消耗额度。' },
+          validation: { title: '验证范围', body: '模拟测试覆盖默认地址、手填 /v1 地址和第三方地址。其他 400 仍按失败记录，检测不会自动重发。模拟结果无法确认特定密钥的权限或余额。' },
+        },
+      },
       accountCurrentStatusFilters: {"title": "成功状态统一为检测通过，筛选与最新结果一致", "body": "账号检测和实际业务请求成功后，统一显示“检测通过”；筛选按列表当前显示的最新结果判断，较新的失败不会再混入通过结果。详情保留检测或业务请求的来源和时间。“检测通过”不表示账号已经分配，也不表示正在占用；所属分组、当前并发和调度开关分别查看。"},
       proxyReliability: {"title": "代理连通性与错误诊断完善", "body": "代理检查验证 TLS 和 HTTP，新增内存告警与脱敏诊断，帮助区分连接故障和上游访问拒绝。", "sections": {"reason": {"title": "针对真实故障补齐证据", "body": "代理端口接受连接不代表 HTTPS 可用，403 也不能单凭状态码确定是账号、Cookie 或出口 IP 的问题。"}, "https": {"title": "完整 HTTPS 检查", "body": "通过代理完成证书验证、TLS 和 HTTP 请求；主检查异常时补查第二个 Adobe 站点。单站拒绝单独记录，双站连接失败才标为传输异常；已隔离节点不会被订阅刷新自动恢复。"}, "memory": {"title": "内存与运行状态预警", "body": "代理内存保留 1.5 GiB 上限；告警页支持 70% 与 85% 两级预警、新增内存耗尽或重启及监控中断。采样缺失不会被视为正常恢复；原邮件规则保持。"}, "diagnostics": {"title": "记录实际失败尝试", "body": "403 记录实际提交凭据的不可逆指纹、声明的到期时间、代理配置指纹、上游错误码与请求编号，最终失败账号对应最后一次上游尝试。不保存 Token 或 Cookie 明文，不额外查询出口 IP。"}, "preservation": {"title": "保留在线请求与现有设置", "body": "故障节点停止接收新请求，在途连接自然完成；模型、计费、账号人工暂停及已受理任务不重复提交的保护保持。"}, "validation": {"title": "验证内容", "body": "验证 CONNECT 成功但 TLS 失败、单站拒绝、双站断线、告警采样过期、诊断脱敏和账号归属；沿用完整发布检查与受控切换。"}, "boundary": {"title": "适用边界", "body": "小规模对照中两条代理、三个账号均成功，不足以反推历史 403 的唯一原因；新增证据用于后续关联。扩容与健康检查降低已知风险，不能保证所有上游错误或 502 永不发生。"}}},
       clashShadowsocks: {"title": "Base64 订阅支持 Shadowsocks 与 SS-2022", "body": "订阅返回 ss:// 节点时，可以直接预览和导入，无需先转换为 Clash YAML。", "sections": {"reason": {"title": "补齐订阅格式", "body": "此前 Clash YAML 支持 SS 节点，但 Base64 节点列表未识别 ss://。现在两种入口均可解析 SS 与 Shadowsocks-2022。"}, "formats": {"title": "兼容常见分享地址", "body": "支持明文加密方式与转义密码、标准或 URL-safe Base64 用户信息，以及旧版整段 Base64 地址；保留 IPv6、中文名称和多段身份密钥，不把密码中的加号变为空格。"}, "plugins": {"title": "明确处理插件", "body": "支持常见 simple-obfs / obfs-local 和 v2ray-plugin WebSocket 参数。未知插件、不支持的选项或转义插件参数明确拒绝，避免静默丢失设置；复杂配置继续使用 Clash YAML。"}, "preservation": {"title": "保留现有使用方式", "body": "已有 YAML、VLESS、Trojan 和 Hysteria2 订阅解析保持。此次仅补齐导入能力，不自动导入新节点、替换订阅或调整账号代理绑定。"}, "validation": {"title": "验证内容", "body": "覆盖三种 SS-2022 加密名称、密钥原样传递、Base64 变体、IPv6、插件、混合节点和非法输入，并使用与线上相同版本的 Mihomo 验证配置与隔离传输。"}, "boundary": {"title": "使用边界", "body": "节点密钥与加密方式仍须由 Mihomo 校验。格式支持不代表订阅节点必然连通或 Adobe 授权成功；此前代理内存扩容也不能替代高峰验证。"}}},

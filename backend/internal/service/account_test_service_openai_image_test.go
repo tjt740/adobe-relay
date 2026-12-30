@@ -88,6 +88,47 @@ func TestAccountTestService_OpenAIImageAPIKeyUsesConfiguredV1BaseURL(t *testing.
 	require.Equal(t, HTTPUpstreamProfileOpenAI, HTTPUpstreamProfileFromContext(upstream.lastReq.Context()))
 	require.Equal(t, "https://image-upstream.example/v1/images/generations", upstream.lastReq.URL.String())
 	require.Equal(t, "Bearer test-api-key", upstream.lastReq.Header.Get("Authorization"))
+	require.JSONEq(t, `{"model":"gpt-image-2","prompt":"draw a cat","n":1,"response_format":"b64_json"}`, string(upstream.lastBody))
 	require.Contains(t, rec.Body.String(), "data:image/png;base64,aGVsbG8=")
 	require.Contains(t, rec.Body.String(), "\"success\":true")
+}
+
+func TestAccountTestService_OpenAIImageAPIKeyOfficialRequest(t *testing.T) {
+	for _, tc := range []struct {
+		name, baseURL, model string
+		status               int
+		body                 string
+	}{
+		{"default host", "", "gpt-image-2.5-sunburst", http.StatusOK, `{"data":[{"b64_json":"aGVsbG8="}]}`},
+		{"explicit v1", "https://api.openai.com/v1", "gpt-image-2.6-sunburst", http.StatusOK, `{"data":[{"b64_json":"aGVsbG8="}]}`},
+		{"trailing slash", "https://api.openai.com/v1/", "gpt-image-2.6-flare", http.StatusOK, `{"data":[{"b64_json":"aGVsbG8="}]}`},
+		{"other bad request", "https://api.openai.com", "gpt-image-2", http.StatusBadRequest, `{"error":{"message":"invalid prompt"}}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(rec)
+			c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/admin/accounts/1/test", nil)
+			upstream := &httpUpstreamRecorder{resp: &http.Response{
+				StatusCode: tc.status, Body: io.NopCloser(strings.NewReader(tc.body)),
+			}}
+			svc := &AccountTestService{httpUpstream: upstream, cfg: &config.Config{}}
+			account := &Account{
+				ID: 1, Platform: PlatformOpenAI, Type: AccountTypeAPIKey,
+				Credentials: map[string]any{"api_key": "test-api-key", "base_url": tc.baseURL},
+			}
+			err := svc.testOpenAIAccountConnection(c, account, tc.model, "draw a cat", "")
+			require.Len(t, upstream.requests, 1)
+			require.Equal(t, "https://api.openai.com/v1/images/generations", upstream.lastReq.URL.String())
+			require.JSONEq(t, `{"model":"`+tc.model+`","prompt":"draw a cat","n":1}`, string(upstream.lastBody))
+			if tc.status == http.StatusBadRequest {
+				require.ErrorContains(t, err, "invalid prompt")
+				require.Equal(t, http.StatusBadRequest, connectionTestStatusCode(err))
+				require.NotContains(t, rec.Body.String(), `"success":true`)
+				return
+			}
+			require.NoError(t, err)
+			require.Contains(t, rec.Body.String(), "data:image/png;base64,aGVsbG8=")
+			require.Contains(t, rec.Body.String(), `"success":true`)
+		})
+	}
 }
