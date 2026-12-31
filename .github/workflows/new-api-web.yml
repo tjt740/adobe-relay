@@ -1,0 +1,50 @@
+name: Build and verify subpath web assets
+on:
+  push:
+    branches: ['codex/new-api-isolated-20261231']
+    paths: ['.github/workflows/new-api-web.yml','deploy/subpath/build_web.py','deploy/subpath/webcheck.cjs','deploy/subpath/storage.js']
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'tjt740/adobe-relay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: QuantumNous/new-api
+          ref: 910718fc6bc3e70d3acfce74ddea47fd8d0556f6
+          path: upstream
+          persist-credentials: false
+      - name: Build mounted UI and check types
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD^{tree})" = c1a50f8297aa1f3beea09bc63ca2db9166e4cbcb
+          python3 deploy/subpath/build_web.py upstream
+          cd upstream
+          printf '%s' 'main-910718fc' > VERSION
+          tar --exclude='./.git' -czf ../source.tar.gz .
+          docker build --target builder -t mount-web .
+          docker run --rm --network none mount-web bun run typecheck
+          id=$(docker create mount-web)
+          docker cp "$id:/build/web/dist" ../dist
+          docker rm "$id"
+      - name: Run browser integration checks with synthetic data
+        run: |
+          npm install --ignore-scripts --prefix "$RUNNER_TEMP/fixture" playwright@1.56.1
+          NODE_PATH="$RUNNER_TEMP/fixture/node_modules" node deploy/subpath/webcheck.cjs
+          mv source.tar.gz dist/
+          tar -czf frontend.tar.gz -C dist .
+          sha256sum frontend.tar.gz > frontend.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend
+          path: |
+            frontend.tar.gz
+            frontend.sha256
+          retention-days: 2
+          if-no-files-found: error
