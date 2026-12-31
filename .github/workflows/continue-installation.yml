@@ -1,0 +1,23 @@
+name: Continue a verified local installation
+on:
+  push:
+    branches: ['codex/new-api-isolated-20261231']
+    paths: ['.github/workflows/continue-installation.yml', 'deploy/portable/*.py']
+permissions:
+  contents: read
+concurrency:
+  group: new-api-isolated-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'tjt740/adobe-relay' && github.ref == 'refs/heads/codex/new-api-isolated-20261231'
+    runs-on: ubuntu-latest
+    timeout-minutes: 42
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the local bundle and continue only if not published
+        env:
+          SSH_KEY: ${{ secrets.PRIMARY_SSH_KEY }}
+        run: python3 deploy/portable/client.py
