@@ -7,7 +7,7 @@ app='adobe-relay-app-1'
 def run(*args):
     return subprocess.run(args,capture_output=True,check=True,timeout=14,text=True).stdout.strip()
 def log(data):
-    print('TRANSPARENT_EDIT_CHECK',json.dumps(data,sort_keys=True),flush=True)
+    print('IMAGE_SIZE_CHECK',json.dumps(data,sort_keys=True),flush=True)
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat()
 def inspect():
@@ -93,7 +93,7 @@ def verified_app(expected):
     return state
 def quiet_window(expected, count=7):
     state=verified_app(expected)
-    assert state['Image']=='sha256:21ca96db8bc44c7cd0cfbe83d33d27be8cd6a4ab1b0aa2207756609d96ea017d'
+    assert state['Image']=='sha256:16b74e4c4e40ef94cf18a85af56c7964df33503d4146dbaf0e63deb81fbe4b23'
     # Compare the live executable with the exact digest-pinned, previously verified image.
     expected_binary=run('docker','run','--rm','--pull=never','--network=none','--read-only','--entrypoint=/bin/busybox',state['Image'],'sha256sum','/app/sub2api').split()[0]
     assert hashlib.sha256(Path('/proc/{}/exe'.format(state['State']['Pid'])).read_bytes()).hexdigest()==expected_binary

@@ -51,3 +51,10 @@ class CandidateChecks(unittest.TestCase):
                 for req in call.call_args_list:
                     self.assertEqual(req.args[0][0],'ssh')
                     compile(req.kwargs['input'],'<remote>','exec')
+
+    def test_live_release_identity(self):
+        folder=pathlib.Path(__file__).parent
+        self.assertIn("sha256:16b74e4c4e40ef94cf18a85af56c7964df33503d4146dbaf0e63deb81fbe4b23",(folder/'readiness.py').read_text())
+        self.assertEqual(c.CURRENT, '3b32af5482f4cf12a9fb92392be36384bfbb4e14')
+        for name in ('audit.py','driver.py','rolling.py','load-candidate.py'):
+            self.assertIn("adobe-relay:"+c.CURRENT, (folder/name).read_text())
