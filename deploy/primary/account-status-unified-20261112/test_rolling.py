@@ -32,7 +32,7 @@ class RollingHandoffTests(TestCase):
             run.assert_not_called()
 
     def test_failed_canonical_health_restores_canary_redirect(self):
-        with mock.patch.object(m,'locks'), mock.patch.object(m,'own_lease'), mock.patch.object(m.Path,'read_text',return_value='expected'), mock.patch.object(m,'inspect',return_value={'Config':{'Image':'adobe-relay:expected'},'State':{'Health':{'Status':'healthy'}}}), mock.patch.object(m,'rule_present',side_effect=[True,False]), mock.patch.object(m,'health',return_value=False), mock.patch.object(m,'run') as run:
+        with mock.patch.object(m,'locks'), mock.patch.object(m,'own_lease'), mock.patch.object(m.Path,'read_text',return_value='expected'), mock.patch.object(m,'load',return_value={'image_id':'new-image'}), mock.patch.object(m,'inspect',return_value={'Image':'new-image','Config':{'Image':'adobe-relay:expected'},'State':{'Health':{'Status':'healthy'}}}), mock.patch.object(m,'rule_present',side_effect=[True,False]), mock.patch.object(m,'health',return_value=False), mock.patch.object(m,'run') as run:
             with self.assertRaises(AssertionError):m.switch(False)
             self.assertEqual(run.call_args_list[0].args[0][3:5],['-D','OUTPUT'])
             self.assertEqual(run.call_args_list[1].args[0][3:6],['-I','OUTPUT','1'])

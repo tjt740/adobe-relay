@@ -1,0 +1,11 @@
+{
+  "backend/internal/pkg/transparentedit/repair.go": "f27e8629edee17364b7ea5dc1de5d68688590651c53ab137e4ae40066ea80a5e",
+  "backend/internal/pkg/transparentedit/repair_test.go": "0a910573df4ea9529a921eb63d159f3842df15b96ca13ee3a7a7c9057c3c4d68",
+  "backend/internal/pkg/transparentedit/sticker.go": "f82d13fa57a0f5a78294de81edef2cf30085b0310b4b253dc6caccb1d1a5b3ac",
+  "backend/internal/service/openai_images.go": "d4bc7a877d575c1aa5b953e65f4f2f27fbeb528aa63a6efdd1d2237a730bc9f3",
+  "backend/internal/service/openai_images_transparency.go": "a2789cd5aeefc5afc0d716a988b50eb1dcc50ac624eb4f0d595d56202c448931",
+  "backend/internal/service/openai_images_transparency_test.go": "e7d98d8b398df8b31e0d16658133d82d467ae545cabc0c3e34547e2b23e160a4",
+  "frontend/src/content/changelog/daily.ts": "af219a6fb6445110a2ba40c575f8fa989b88cbd6deb73cc07d5b0350f986580e",
+  "frontend/src/i18n/locales/en/changelog.ts": "884e83db885ebf341c06e26ac654e52fa39517f7332a33ee4bfd93ba2cb80d47",
+  "frontend/src/i18n/locales/zh/changelog.ts": "6882ea56801c8cd5dfbefcfa41db174a505c358d9d903a4634460cb58cd2224f"
+}

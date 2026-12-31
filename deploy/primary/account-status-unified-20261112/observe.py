@@ -6,7 +6,7 @@ from pathlib import Path
 import time
 import urllib.request
 
-ROOT = Path('/opt/adobe-relay/releases/account-status-unified-20261112')
+ROOT = Path('/opt/adobe-relay/releases/transparent-edits-20261231')
 spec = importlib.util.spec_from_file_location('audit', ROOT / 'audit.py')
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
@@ -24,6 +24,9 @@ for index in range(13):
         'restarts': app['RestartCount'], 'oom_killed': app['State']['OOMKilled'],
         'memory_current': int((base / 'memory.current').read_text()), 'memory_events': events,
     }
+    if index in (0,6,12):
+        import readiness
+        row.update(readiness.rate())
     samples.append(row)
     print(json.dumps(row), flush=True)
     assert row['healthy'] and not row['oom_killed'] and row['restarts'] == 0

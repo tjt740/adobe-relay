@@ -2,7 +2,7 @@
 import argparse, datetime, fcntl, hashlib, importlib.util, json, os, re, subprocess, time, urllib.request
 from pathlib import Path
 
-RID='account-status-unified-20261112'
+RID='transparent-edits-20261231'
 ROOT=Path('/opt/adobe-relay/releases')/RID
 APP='adobe-relay-app-1'
 CANARY='adobe-relay-memory-canary'
@@ -51,12 +51,12 @@ def prepare(sha):
  assert re.fullmatch('[0-9a-f]{40}',sha)
  held=locks()
  old=inspect(APP)
- assert old['Config']['Image']=='adobe-relay:e1c9b83ace0472ad7e97b35d4bf2c4dd5dc1574b'
+ assert old['Config']['Image']=='adobe-relay:c955e43e6b96b2f2cc5de57dc7d3a12e09a081eb'
  assert old['Id']==load('before.json')['containers'][APP]['id']
  assert old['State']['Health']['Status']=='healthy' and available()>5*1024**3
  assert not rule_present()
  assert not redis('GET',LEASE), 'Another handoff is active'
- assert old['HostConfig']['Memory']==54*1024**3 and old['HostConfig']['CpuShares']==4096
+ assert old['HostConfig']['Memory']==8960*1024**2 and old['HostConfig']['CpuShares']==8192
  assert old['HostConfig']['NanoCpus']==0 and old['HostConfig']['CpuQuota']==0
  image_config=inspect('adobe-relay:'+sha)['Config']
  assert startup_contract(image_config)==startup_contract(old['Config']),'Candidate startup contract changed; inspect before routing'
@@ -78,7 +78,7 @@ def prepare(sha):
   assert mount['Type']=='bind'
   args+=['--mount','type=bind,src='+mount['Source']+',dst='+mount['Destination']+('' if mount['RW'] else ',readonly')]
  for u in old['HostConfig'].get('Ulimits') or []:args+=['--ulimit',f"{u['Name']}={u['Soft']}:{u['Hard']}"]
- assert env.get('GOMEMLIMIT')=='43008MiB' and env.get('GOMAXPROCS')=='16'
+ assert env.get('GOMEMLIMIT')=='3072MiB' and env.get('GOMAXPROCS')=='6'
  args+=preserved_container_options(old)
  args+=['adobe-relay:'+sha]
  try:
@@ -105,10 +105,29 @@ def switch(on):
  if on:
   state=load('rolling-prepared.json');assert inspect(APP)['Id']==state['old_id']
   assert health(6667) and inspect(CANARY)['State']['Health']['Status']=='healthy'
+  import readiness
+  readiness.verify_date()
+  current=readiness.verified_app('c955e43e6b96b2f2cc5de57dc7d3a12e09a081eb')
+  assert current['Id']==state['old_id'] and current['Image']==load('before.json')['containers'][APP]['image_id']
+  temp=inspect(CANARY)
+  assert temp['Id']==state['canary_id'] and temp['Image']==load('image-loaded.json')['image_id']
+  for attempt in range(13):
+   sample=readiness.sample()
+   save('switch-quiet-'+str(attempt)+'.json',sample)
+   try:readiness.require_headroom(sample)
+   except RuntimeError:
+    if attempt==12:raise
+    time.sleep(10)
+    continue
+   break
+  assert health(6667) and inspect(CANARY)['Id']==temp['Id'] and inspect(APP)['Id']==current['Id']
+  assert redis('GET',LEASE)==RID
+  readiness.verify_date()
   if not rule_present():run(['iptables','-t','nat','-I','OUTPUT','1',*RULE])
  else:
   expected=(ROOT/'expected-sha').read_text().strip()
   assert inspect(APP)['Config']['Image']=='adobe-relay:'+expected and inspect(APP)['State'].get('Health',{}).get('Status')=='healthy'
+  assert inspect(APP)['Image']==load('image-loaded.json')['image_id']
   if rule_present():run(['iptables','-t','nat','-D','OUTPUT',*RULE])
  try:assert health(6666)
  except Exception:
