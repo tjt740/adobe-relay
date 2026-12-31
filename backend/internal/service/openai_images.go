@@ -88,6 +88,8 @@ type OpenAIImagesRequest struct {
 	N                  int
 	Size               string
 	ExplicitSize       bool
+	resolution         string // legacy alias resolved only after official API-key routing
+	legacyImageParams  bool
 	SizeTier           string
 	ResponseFormat     string
 	Quality            string
@@ -280,7 +282,11 @@ func parseOpenAIImagesJSONRequest(body []byte, req *OpenAIImagesRequest) error {
 		req.Size = strings.TrimSpace(sizeResult.String())
 		req.ExplicitSize = req.Size != ""
 	}
-	req.ResponseFormat = strings.ToLower(strings.TrimSpace(gjson.GetBytes(body, "response_format").String()))
+	resolution := gjson.GetBytes(body, "resolution")
+	responseFormat := gjson.GetBytes(body, "response_format")
+	req.resolution = strings.TrimSpace(resolution.String())
+	req.ResponseFormat = strings.ToLower(strings.TrimSpace(responseFormat.String()))
+	req.legacyImageParams = resolution.Exists() || responseFormat.Exists()
 	req.Quality = strings.TrimSpace(gjson.GetBytes(body, "quality").String())
 	if complexity := gjson.GetBytes(body, "complexity"); complexity.Exists() && complexity.Type != gjson.Null {
 		if complexity.Type != gjson.String {
@@ -455,8 +461,12 @@ func parseOpenAIImagesMultipartRequest(body []byte, contentType string, req *Ope
 		case "size":
 			req.Size = value
 			req.ExplicitSize = value != ""
+		case "resolution":
+			req.resolution = value
+			req.legacyImageParams = true
 		case "response_format":
 			req.ResponseFormat = strings.ToLower(value)
+			req.legacyImageParams = true
 		case "stream":
 			parsed, err := strconv.ParseBool(value)
 			if err != nil {
@@ -743,7 +753,19 @@ func (s *OpenAIGatewayService) forwardOpenAIImagesAPIKey(
 		parsed.Endpoint,
 		account.Type,
 	)
-	forwardBody, forwardContentType, err := rewriteOpenAIImagesModel(body, parsed.ContentType, upstreamModel)
+	var official *OpenAIImagesRequest
+	if officialGPTImageParams(account, upstreamModel) {
+		prepared, invalid := prepareOfficialImageParams(parsed)
+		if invalid != nil {
+			writeOpenAIImagesUpstreamErrorResponse(c, invalid)
+			return nil, invalid
+		}
+		if parsed.legacyImageParams || prepared.Size != parsed.Size {
+			official = prepared
+		}
+		parsed = prepared
+	}
+	forwardBody, forwardContentType, err := rewriteOpenAIImagesParams(body, parsed.ContentType, upstreamModel, official)
 	if err != nil {
 		return nil, err
 	}
@@ -975,14 +997,22 @@ func buildOpenAIImagesURL(base string, endpoint string) string {
 }
 
 func rewriteOpenAIImagesModel(body []byte, contentType string, model string) ([]byte, string, error) {
+	return rewriteOpenAIImagesParams(body, contentType, model, nil)
+}
+
+func rewriteOpenAIImagesParams(body []byte, contentType string, model string, official *OpenAIImagesRequest) ([]byte, string, error) {
 	model = strings.TrimSpace(model)
 	if model == "" {
 		return body, contentType, nil
 	}
 	mediaType, _, err := mime.ParseMediaType(contentType)
 	if err == nil && strings.EqualFold(mediaType, "multipart/form-data") {
-		rewrittenBody, rewrittenType, rewriteErr := rewriteOpenAIImagesMultipartModel(body, contentType, model)
+		rewrittenBody, rewrittenType, rewriteErr := rewriteOpenAIImagesMultipartModel(body, contentType, model, official)
 		return rewrittenBody, rewrittenType, rewriteErr
+	}
+	if official != nil {
+		rewritten, err := rewriteOfficialImagesJSON(body, model, official.Size)
+		return rewritten, contentType, err
 	}
 	rewritten, err := sjson.SetBytes(body, "model", model)
 	if err != nil {
@@ -991,7 +1021,7 @@ func rewriteOpenAIImagesModel(body []byte, contentType string, model string) ([]
 	return rewritten, contentType, nil
 }
 
-func rewriteOpenAIImagesMultipartModel(body []byte, contentType string, model string) ([]byte, string, error) {
+func rewriteOpenAIImagesMultipartModel(body []byte, contentType string, model string, official *OpenAIImagesRequest) ([]byte, string, error) {
 	_, params, err := mime.ParseMediaType(contentType)
 	if err != nil {
 		return nil, "", fmt.Errorf("parse multipart content-type: %w", err)
@@ -1016,6 +1046,13 @@ func rewriteOpenAIImagesMultipartModel(body []byte, contentType string, model st
 		}
 
 		formName := strings.TrimSpace(part.FormName())
+		if official != nil && part.FileName() == "" {
+			switch formName {
+			case "response_format", "resolution", "size":
+				_ = part.Close()
+				continue
+			}
+		}
 		partHeader := cloneMultipartHeader(part.Header)
 		target, err := writer.CreatePart(partHeader)
 		if err != nil {
@@ -1039,6 +1076,11 @@ func rewriteOpenAIImagesMultipartModel(body []byte, contentType string, model st
 		_ = part.Close()
 	}
 
+	if official != nil && official.Size != "" {
+		if err := writer.WriteField("size", official.Size); err != nil {
+			return nil, "", fmt.Errorf("write image size: %w", err)
+		}
+	}
 	if !modelWritten {
 		if err := writer.WriteField("model", model); err != nil {
 			return nil, "", fmt.Errorf("append multipart model field: %w", err)
@@ -1091,12 +1133,29 @@ func (s *OpenAIGatewayService) handleOpenAIImagesNonStreamingResponse(
 	}
 	responseheaders.WriteFilteredHeaders(c.Writer.Header(), resp.Header, s.responseHeaderFilter)
 	clientBody := body
-	if resp.StatusCode == http.StatusOK && parsed.IsEdits() && c.GetString(OpsUpstreamModelKey) == parsed.Model {
-		if fixed, changed := protectOpenAITransparentEdits(account, parsed, body); changed {
-			clientBody = fixed
-			for _, key := range []string{"Content-Length", "Content-MD5", "Digest", "Content-Digest", "Repr-Digest", "ETag"} {
-				c.Writer.Header().Del(key)
+	changed := false
+	if resp.StatusCode == http.StatusOK {
+		upstreamModel := c.GetString(OpsUpstreamModelKey)
+		asURL := parsed.ResponseFormat == "url" && officialGPTImageParams(account, upstreamModel)
+		if parsed.IsEdits() && upstreamModel == parsed.Model {
+			edit := parsed
+			if asURL {
+				// The upstream supplied inline PNG data. Apply any eligible edit before encoding the client URL.
+				inline := *parsed
+				inline.ResponseFormat = "b64_json"
+				edit = &inline
 			}
+			clientBody, changed = protectOpenAITransparentEdits(account, edit, body)
+		}
+		if asURL {
+			var converted bool
+			clientBody, converted = officialImagesDataURLs(clientBody, parsed.OutputFormat)
+			changed = changed || converted
+		}
+	}
+	if changed {
+		for _, key := range []string{"Content-Length", "Content-MD5", "Digest", "Content-Digest", "Repr-Digest", "ETag"} {
+			c.Writer.Header().Del(key)
 		}
 	}
 	c.Data(resp.StatusCode, contentType, clientBody)

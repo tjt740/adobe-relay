@@ -50,6 +50,15 @@ export default {
       }
     },
     "updates": {
+      officialImageParams: {
+        title: '兼容 GPT Image 旧参数并提前检查图片尺寸',
+        body: '官方 Key 的 GPT Image 2 和 2.5、2.6 Flare 与 Sunburst 生成及编辑接口支持 JSON 和表单上传。',
+        sections: {
+          format: { title: '返回格式', body: '可省略 response_format 或使用 b64_json。非流式请求使用 url 时返回内嵌图片的 data URL，无需外部托管。' },
+          resolution: { title: '分辨率', body: '优先使用 size。省略时可用 resolution 指定宽高或 auto，1K、2K、4K 分别对应 1024x1024、2048x2048、3840x2160。' },
+          size: { title: '尺寸校验', body: '宽高需要是 16 的倍数，最长边 3840，宽高比在 1∶3 至 3∶1 之间，总像素 655360 至 8294400。无效尺寸会在提交前返回 400 和建议尺寸，保留客户对尺寸的选择。' },
+        },
+      },
       transparentImageEdit: {
         title: '自动保护透明 PNG 的编辑背景',
         body: '沿用原有图片编辑参数。当透明区域受损且可以可靠识别编辑范围时，网关在本地合成结果。',
