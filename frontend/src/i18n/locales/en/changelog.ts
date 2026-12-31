@@ -50,6 +50,15 @@ export default {
       }
     },
     "updates": {
+      transparentImageEdit: {
+        title: 'Protect transparent backgrounds in PNG edits',
+        body: 'Existing edit requests need no new parameters. The gateway composites locally when transparency is damaged and the edit region can be identified.',
+        sections: {
+          scope: { title: 'Eligible edits', body: 'Non-streaming transparent PNG edits with official OpenAI keys on GPT Image 2.5 and 2.6 Flare and Sunburst can use an existing binary mask or a simple second reference whose shape and color match the new object.' },
+          billing: { title: 'Billing', body: 'Compositing makes no extra model calls. Billing uses the original upstream usage, image count and dimensions.' },
+          limits: { title: 'Limits', body: 'Uncertain matches, mismatched sizes and busy workers leave the upstream result unchanged. Re-encoded composites cannot retain the original C2PA signature.' },
+        },
+      },
       openaiImageKeyTest: {
         title: 'Fix an unsupported parameter in GPT Image connection tests',
         body: 'The official image endpoint rejects the legacy response_format parameter, which could cause a connection test to show HTTP 400.',

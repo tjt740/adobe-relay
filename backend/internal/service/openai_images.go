@@ -1090,8 +1090,18 @@ func (s *OpenAIGatewayService) handleOpenAIImagesNonStreamingResponse(
 		return usage, extractOpenAIImageCountFromJSONBytes(body), collectOpenAIResponseImageOutputSizesFromJSONBytes(body), nil
 	}
 	responseheaders.WriteFilteredHeaders(c.Writer.Header(), resp.Header, s.responseHeaderFilter)
-	c.Data(resp.StatusCode, contentType, body)
+	clientBody := body
+	if resp.StatusCode == http.StatusOK && parsed.IsEdits() && c.GetString(OpsUpstreamModelKey) == parsed.Model {
+		if fixed, changed := protectOpenAITransparentEdits(account, parsed, body); changed {
+			clientBody = fixed
+			for _, key := range []string{"Content-Length", "Content-MD5", "Digest", "Content-Digest", "Repr-Digest", "ETag"} {
+				c.Writer.Header().Del(key)
+			}
+		}
+	}
+	c.Data(resp.StatusCode, contentType, clientBody)
 
+	// Billing and output deduplication must use the original upstream images.
 	usage, _ := extractOpenAIUsageFromJSONBytes(body)
 	return usage, extractOpenAIImageCountFromJSONBytes(body), collectOpenAIResponseImageOutputSizesFromJSONBytes(body), nil
 }

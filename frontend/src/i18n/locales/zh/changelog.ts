@@ -50,6 +50,15 @@ export default {
       }
     },
     "updates": {
+      transparentImageEdit: {
+        title: '自动保护透明 PNG 的编辑背景',
+        body: '沿用原有图片编辑参数。当透明区域受损且可以可靠识别编辑范围时，网关在本地合成结果。',
+        sections: {
+          scope: { title: '适用请求', body: '支持 OpenAI 官方 Key 的 GPT Image 2.5 和 2.6 Flare、Sunburst 非流式透明 PNG 编辑。使用已有的二值蒙版，或根据第二张简单贴图的颜色和轮廓核对新增元素。' },
+          billing: { title: '费用', body: '本地合成不增加模型调用。用量、张数和尺寸继续按上游原始响应计算。' },
+          limits: { title: '处理边界', body: '无法可靠定位、图片尺寸不一致或本地处理繁忙时保留上游结果。合成图会重新编码，无法保留上游原图的 C2PA 签名。' },
+        },
+      },
       openaiImageKeyTest: {
         title: '修正 GPT Image 连接检测的参数错误',
         body: '官方图片接口会拒绝旧的 response_format 参数，导致账号在测试连接时显示检测失败 400。',
