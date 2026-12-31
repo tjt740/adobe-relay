@@ -1,7 +1,7 @@
 """Run the already-reviewed code handoff, retaining every accepted request."""
 import datetime, fcntl, json, os, pathlib, subprocess, sys, traceback
 
-ROOT=pathlib.Path('/opt/adobe-relay/releases/account-status-unified-20261112')
+ROOT=pathlib.Path('/opt/adobe-relay/releases/openai-image-400-20261231')
 SHA=(ROOT/'expected-sha').read_text().strip()
 def progress(step,state,**extra):
  obj={'at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'step':step,'state':state,**extra}
@@ -22,7 +22,16 @@ if __name__=='__main__':
   heartbeat=subprocess.Popen([sys.executable,str(ROOT/'rolling.py'),'heartbeat'])
   for step in ['route-canary','drain-old']:
    run_step(step,[sys.executable,str(ROOT/'rolling.py'),step])
-  run_step('canonical-recreate',['bash','/opt/adobe-relay/deploy/primary/release.sh','adobe-relay:'+SHA,'adobe-relay:e1c9b83ace0472ad7e97b35d4bf2c4dd5dc1574b','--keep-canary-on-failure'],timeout=600)
+  import readiness
+  state=readiness.verified_app('871822afc3d6b30d51a2abbbbbcddf5644cd5f89')
+  assert state['Id']==json.loads((ROOT/'rolling-prepared.json').read_text())['old_id']
+  import rolling
+  assert rolling.rule_present() and rolling.health(6667)
+  assert rolling.redis('GET',rolling.LEASE)==rolling.RID
+  assert not rolling.pending_uploads(rolling.APP)
+  assert not any(v for p,v in rolling.slot_prefixes().items() if p!=json.loads((ROOT/'rolling-prepared.json').read_text())['canary_prefix'])
+  assert rolling.running_checks_observation()==0
+  run_step('canonical-recreate',['bash','/opt/adobe-relay/deploy/primary/release.sh','adobe-relay:'+SHA,'adobe-relay:871822afc3d6b30d51a2abbbbbcddf5644cd5f89','--keep-canary-on-failure'],timeout=600)
   for step in ['route-canonical','drain-canary','cleanup']:
    run_step(step,[sys.executable,str(ROOT/'rolling.py'),step])
   run_step('preservation-verification',[sys.executable,str(ROOT/'audit.py'),'after'],timeout=180)

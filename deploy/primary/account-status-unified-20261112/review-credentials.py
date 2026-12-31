@@ -1,7 +1,7 @@
 """Attribute live credential rotations without emitting any credential values."""
 import datetime,hashlib,importlib.util,json,re,subprocess
 from pathlib import Path
-ROOT=Path('/opt/adobe-relay/releases/account-status-unified-20261112')
+ROOT=Path('/opt/adobe-relay/releases/openai-image-400-20261231')
 spec=importlib.util.spec_from_file_location('audit',ROOT/'audit.py');a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
 review=json.loads((ROOT/('business-verification-reviewed.json' if (ROOT/'business-verification-reviewed.json').exists() else 'business-verification.json')).read_text());ids=[c['id'] for c in review['changes'] if 'cookie' in c['credential_keys_changed']]
 dump=Path(review['cutover_backup'])/'database.dump'

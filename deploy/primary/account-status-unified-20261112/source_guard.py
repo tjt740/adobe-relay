@@ -34,4 +34,6 @@ def main(sha):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    import image_candidate
+    main(image_candidate.CURRENT)
+    image_candidate.main(sys.argv[1])

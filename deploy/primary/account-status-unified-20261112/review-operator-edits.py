@@ -1,7 +1,7 @@
 """Match concurrent operator edits to successful authenticated audit records; never restore data."""
 import datetime,hashlib,json,pathlib,re,subprocess,sys
-ROOT=pathlib.Path('/opt/adobe-relay/releases/account-status-unified-20261112')
-APP_SHA='871822afc3d6b30d51a2abbbbbcddf5644cd5f89'
+ROOT=pathlib.Path('/opt/adobe-relay/releases/openai-image-400-20261231')
+APP_SHA='c955e43e6b96b2f2cc5de57dc7d3a12e09a081eb'
 PAUSE_EVENTS={178459:1954,178461:2008,178462:2015,178463:2173}
 BULK_EVENTS={178450:[2680,3064,3065,3066,3067],178488:[3089,3090,3091,3092,3093,3095,3096,3097,3098,3100]}
 PAUSE_IDS=sorted(PAUSE_EVENTS.values())

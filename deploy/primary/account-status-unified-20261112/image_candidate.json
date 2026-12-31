@@ -1,0 +1,7 @@
+{
+  "backend/internal/service/account_test_service.go": "98023e22704f07c29b0c96dac48ee862d255973698c3ccc91a973398728891f9",
+  "backend/internal/service/account_test_service_openai_image_test.go": "f60d3889ff0538949644c2a2d82e38e5f3f8423c213f167590e9fe046fd09d5f",
+  "frontend/src/content/changelog/daily.ts": "131e0f4f6a8b93588adbcf17757d641179012706764fb1ebecb20f1bed71729a",
+  "frontend/src/i18n/locales/en/changelog.ts": "9596e9eda0bc3323b5bfdd24b4b3fc9072975a24b35dfe4a3a3d5d189d10750d",
+  "frontend/src/i18n/locales/zh/changelog.ts": "f3948398d6fcea6a7d4a66009bdd1e9286c9ef0573ea6e1d75dc0b2ca8779ce2"
+}

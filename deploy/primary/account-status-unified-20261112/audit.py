@@ -12,13 +12,13 @@ import subprocess
 from urllib.parse import quote
 import urllib.request
 
-RID = 'account-status-unified-20261112'
+RID = 'openai-image-400-20261231'
 ROOT = Path('/opt/adobe-relay/releases') / RID
-OLD_IMAGE = 'adobe-relay:e1c9b83ace0472ad7e97b35d4bf2c4dd5dc1574b'
+OLD_IMAGE = 'adobe-relay:871822afc3d6b30d51a2abbbbbcddf5644cd5f89'
 ROLLBACK_IMAGE = 'adobe-relay:before-' + RID
 APP = 'adobe-relay-app-1'
 CONTAINERS = [APP, 'adobe-team-cookie-app-1', 'adobe-relay-postgres-1',
-              'adobe-relay-redis-1', 'adobe-relay-mihomo-1', 'image-api-lab-image-lab-1']
+              'adobe-relay-redis-1', 'adobe-relay-mihomo-1', 'oai-app-1', 'ccbot-portal-secondary']
 
 
 def sql(query):

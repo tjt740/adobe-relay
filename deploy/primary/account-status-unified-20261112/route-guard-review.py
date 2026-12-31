@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 
-ROOT = Path('/opt/adobe-relay/releases/account-status-unified-20261112')
+ROOT = Path('/opt/adobe-relay/releases/openai-image-400-20261231')
 spec = importlib.util.spec_from_file_location('audit', ROOT / 'audit.py')
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
