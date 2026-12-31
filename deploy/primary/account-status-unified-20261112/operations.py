@@ -134,3 +134,30 @@ if not (r/'process-preservation.json').exists():a.save('process-preservation.jso
 for script,out in [('business-verify.py','business-verification.json'),('review-credentials.py','credential-change-review.json'),('route-guard-review.py','route-guard-review.json'),('api-verify.py','api-verification.json'),('observe.py','observation.json'),('verify-deployment.py','deployment-verification.json')]:
  if not (r/out).exists():subprocess.run([sys.executable,str(r/script)],check=True,timeout=240)
 """)
+if phase in ('status','verify'):
+ remote(readiness+f"""
+r=Path('{root}')
+if (r/'rolling-route-canary.json').exists():
+    t=dt.datetime.fromisoformat(json.loads((r/'rolling-route-canary.json').read_text())['at']).isoformat()
+    assert (r/'expected-sha').read_text().strip()=='{sha}'
+    sql_stmt=f'''BEGIN READ ONLY;SET LOCAL statement_timeout='8s';
+    WITH span AS (SELECT '{{t}}'::timestamptz AS since),
+    errs AS (SELECT status_code, count(*) AS n FROM ops_error_logs,span
+              WHERE created_at>=since and status_code>=400 GROUP BY status_code),
+    checks AS (SELECT (extra->>'last_check_at')::timestamptz AS checked,
+       extra->>'last_check_success' AS success,extra->>'last_check_status_code' AS code
+       FROM accounts WHERE platform='openai' AND type='apikey' AND deleted_at IS NULL)
+    SELECT json_build_object('since',since,'until',now(),
+        'image_usage',(SELECT count(*) FROM usage_logs WHERE created_at>=since AND image_count>0),
+        'images',(SELECT coalesce(sum(image_count),0) FROM usage_logs WHERE created_at>=since AND image_count>0),
+        'http_errors',(SELECT json_object_agg(status_code,n) FROM errs),
+        'post_switch_latest_key_checks',(SELECT count(*) FROM checks WHERE checked>=since),
+        'latest_key_checks_passed',(SELECT count(*) FROM checks WHERE checked>=since AND success='true'),
+        'latest_key_checks_400',(SELECT count(*) FROM checks WHERE checked>=since AND code='400'))
+    FROM span; COMMIT;'''
+    log(json.loads(run('docker','exec','adobe-relay-postgres-1','psql','-U','sub2api','-d','sub2api','-Atq','-v','ON_ERROR_STOP=1','-c',sql_stmt)))
+    for who in [app,'adobe-relay-memory-canary']:
+        if not run('docker','ps','-q','--filter','name=^/'+who+'$'):continue
+        d=json.loads(run('docker','inspect',who))[0]
+        log(dict(live=who,health=d['State']['Health']['Status'],restarts=d['RestartCount'],oom=d['State']['OOMKilled'],image=d['Image']))
+""")
