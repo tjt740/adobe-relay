@@ -161,3 +161,22 @@ if (r/'rolling-route-canary.json').exists():
         d=json.loads(run('docker','inspect',who))[0]
         log(dict(live=who,health=d['State']['Health']['Status'],restarts=d['RestartCount'],oom=d['State']['OOMKilled'],image=d['Image']))
 """)
+if phase in ('status','verify'):
+ remote(readiness+f"""
+r=Path('{root}')
+if (r/'rolling-route-canary.json').is_file():
+    t=dt.datetime.fromisoformat(json.loads((r/'rolling-route-canary.json').read_text())['at']).isoformat()
+    q=f'''BEGIN READ ONLY; SET LOCAL statement_timeout='8s';
+    WITH e AS (
+       SELECT status_code AS code,
+       CASE WHEN request_path ~ '/admin/accounts/[^/]+/test' THEN 'admin-account-test'
+            WHEN request_path LIKE '%/images/edits%' THEN 'image-edits'
+            WHEN request_path LIKE '%/images/generations%' THEN 'image-generations'
+            ELSE 'other' END AS endpoint,
+       CASE WHEN concat_ws(' ',error_message,upstream_error_message) ILIKE '%response_format%' THEN 'mentions-response-format'
+            WHEN concat_ws(' ',error_message,upstream_error_message) ~* 'safety system|content_policy_violation|moderation_blocked|safety_violations|safety_critical|safety_violation' THEN 'safety-message'
+            ELSE 'other' END AS reason
+       FROM ops_error_logs WHERE created_at>='{{t}}'::timestamptz AND status_code>=400
+    ) SELECT json_agg(x) FROM (SELECT code, endpoint, reason,count(*) AS n FROM e GROUP BY 1,2,3 ORDER BY 1,2,3) x; COMMIT;'''
+    log(dict(error_groups=json.loads(run('docker','exec','adobe-relay-postgres-1','psql','-U','sub2api','-d','sub2api','-Atq','-v','ON_ERROR_STOP=1','-c',q) or '[]')))
+""")
