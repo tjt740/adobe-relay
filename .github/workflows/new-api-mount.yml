@@ -1,0 +1,37 @@
+name: Mount the isolated frontend
+on:
+  push:
+    branches: ['codex/new-api-isolated-20261231']
+    paths: ['.github/workflows/new-api-mount.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: new-api-isolated-release
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.repository == 'tjt740/adobe-relay' && github.ref == 'refs/heads/codex/new-api-isolated-20261231'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require successful checks on the exact assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/52892215892 | jq -e '.head_sha=="d0bb4915fed4c68f592b21bbe2d10916a3130a9f" and .path==".github/workflows/new-api-web.yml" and .conclusion=="success"'
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend
+          path: verified-web
+          run-id: '52892215892'
+          github-token: ${{ github.token }}
+      - run: cd verified-web && sha256sum -c frontend.sha256
+      - name: Mount the checked bundle with rollback
+        env:
+          SSH_KEY: ${{ secrets.PRIMARY_SSH_KEY }}
+          PYTHONPATH: deploy/portable
+        run: python3 deploy/subpath/mount.py
