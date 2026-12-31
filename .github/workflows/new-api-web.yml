@@ -29,7 +29,7 @@ jobs:
           printf '%s' 'main-910718fc' > VERSION
           tar --exclude='./.git' -czf ../source.tar.gz .
           docker build --target builder -t mount-web .
-          docker run --rm --network none mount-web bun run typecheck
+          docker run --rm --network none -v "$PWD/pkg/billingexpr/testdata:/build/pkg/billingexpr/testdata:ro" mount-web bun run typecheck
           id=$(docker create mount-web)
           docker cp "$id:/build/web/dist" ../dist
           docker rm "$id"
