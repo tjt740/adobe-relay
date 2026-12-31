@@ -1,0 +1,25 @@
+name: Inspect the existing site route
+on:
+  push:
+    branches: ['codex/new-api-isolated-20261231']
+    paths: ['.github/workflows/new-api-inspect.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: new-api-isolated-release
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.repository == 'tjt740/adobe-relay' && github.ref == 'refs/heads/codex/new-api-isolated-20261231'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate candidate path without changing either site
+        env:
+          SSH_KEY: ${{ secrets.PRIMARY_SSH_KEY }}
+          PYTHONPATH: deploy/portable
+        run: python3 deploy/subpath/inspect.py
