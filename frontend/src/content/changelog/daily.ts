@@ -36,6 +36,7 @@ export const dailyOverviews: Readonly<Record<string, string>> = {
 
 // Use the actual release date in Asia/Shanghai; multiple releases share one day.
 export const dailyUpdates: readonly DailyUpdate[] = [
+  { date: '2026-12-31', id: 'officialImageParams', type: 'fixed', sections: ['format', 'resolution', 'size'] },
   { date: '2026-12-31', id: 'transparentImageEdit', type: 'improved', sections: ['scope', 'billing', 'limits'] },
   { date: '2026-12-31', id: 'openaiImageKeyTest', type: 'fixed', sections: ['request', 'scope', 'validation'] },
   { date: '2026-11-12', id: 'accountCurrentStatusFilters', type: 'fixed' },

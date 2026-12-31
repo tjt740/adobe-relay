@@ -50,6 +50,15 @@ export default {
       }
     },
     "updates": {
+      officialImageParams: {
+        title: 'Support legacy GPT Image parameters and validate dimensions before submission',
+        body: 'These changes apply to generation and editing with official API keys for GPT Image 2 and GPT Image 2.5 and 2.6 Flare and Sunburst, including JSON and multipart uploads.',
+        sections: {
+          format: { title: 'Response format', body: 'Omit response_format or use b64_json. For non-streaming requests, url returns an inline data URL without external hosting.' },
+          resolution: { title: 'Resolution', body: 'An explicit size takes priority. Otherwise resolution accepts dimensions or auto. The presets 1K, 2K and 4K map to 1024x1024, 2048x2048 and 3840x2160 respectively.' },
+          size: { title: 'Size validation', body: 'Valid dimensions pass through unchanged. Other sizes are matched within the same billing tier, favoring the original aspect ratio with at most 1% deviation. For example, 1920x1080 maps to 2048x1152 and 4096x4096 to 2880x2880. An error explains when no match is possible.' },
+        },
+      },
       transparentImageEdit: {
         title: 'Protect transparent backgrounds in PNG edits',
         body: 'Existing edit requests need no new parameters. The gateway composites locally when transparency is damaged and the edit region can be identified.',
