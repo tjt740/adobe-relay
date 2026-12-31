@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 
-ROOT = Path('/opt/adobe-relay/releases/account-status-unified-20261112')
+ROOT = Path('/opt/adobe-relay/releases/image-size-auto-20261231')
 spec = importlib.util.spec_from_file_location('audit', ROOT / 'audit.py')
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)

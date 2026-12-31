@@ -12,13 +12,13 @@ import subprocess
 from urllib.parse import quote
 import urllib.request
 
-RID = 'account-status-unified-20261112'
+RID = 'image-size-auto-20261231'
 ROOT = Path('/opt/adobe-relay/releases') / RID
-OLD_IMAGE = 'adobe-relay:e1c9b83ace0472ad7e97b35d4bf2c4dd5dc1574b'
+OLD_IMAGE = 'adobe-relay:3b32af5482f4cf12a9fb92392be36384bfbb4e14'
 ROLLBACK_IMAGE = 'adobe-relay:before-' + RID
 APP = 'adobe-relay-app-1'
 CONTAINERS = [APP, 'adobe-team-cookie-app-1', 'adobe-relay-postgres-1',
-              'adobe-relay-redis-1', 'adobe-relay-mihomo-1', 'image-api-lab-image-lab-1']
+              'adobe-relay-redis-1', 'adobe-relay-mihomo-1', 'oai-app-1', 'ccbot-portal-secondary']
 
 
 def sql(query):
@@ -198,7 +198,7 @@ def main():
         assert tags is None, 'Rollback tag already exists'
         subprocess.run(['docker', 'tag', current['containers'][APP]['image_id'], ROLLBACK_IMAGE], check=True)
         save('before.json', current)
-        print(json.dumps({'preflight': 'saved', 'rollback_image': ROLLBACK_IMAGE, 'accounts': len(current['account_state']), 'containers': current['containers']}))
+        print(json.dumps({'preflight': 'saved', 'rollback_image': ROLLBACK_IMAGE, 'accounts': len(current['account_state']), 'container_count': len(current['containers'])}))
         return
     before = json.loads((ROOT / 'before.json').read_text())
     sha = (ROOT / 'expected-sha').read_text().strip()

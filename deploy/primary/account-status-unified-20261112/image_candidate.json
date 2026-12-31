@@ -1,0 +1,8 @@
+{
+  "backend/internal/service/openai_images.go": "62e3da05e558d27df7bc64c845e325ef3fbf4ec3dbf8d957aaf4f66b7d065502",
+  "backend/internal/service/openai_images_official_params.go": "9e7b3de95b9230af18065e2d621d3e5f164bdc1694680352e79b0597cb8d2fcf",
+  "backend/internal/service/openai_images_official_params_test.go": "17560f6982d7ce3be9b35da5c72568e227172842bb00694c77117676232aa04a",
+  "frontend/src/content/changelog/daily.ts": "6b8ec91679ae6a37fd7c0a2026a1b04f77c8ff31c6f74fd7dc7535f175137c79",
+  "frontend/src/i18n/locales/en/changelog.ts": "55850f97998758727ed4564ae90cb0ee324fb75ed93addb649fd048709a4c7de",
+  "frontend/src/i18n/locales/zh/changelog.ts": "52a115963c275ade86c39a24bfd67060fab50bcfc5265b6c0ec351d4846b6c9d"
+}

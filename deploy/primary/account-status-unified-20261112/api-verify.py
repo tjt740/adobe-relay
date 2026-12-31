@@ -1,6 +1,6 @@
 """Read-only production settings check. Do not preset any subscription priority."""
 import datetime,importlib.util,json,pathlib,urllib.request
-ROOT=pathlib.Path('/opt/adobe-relay/releases/account-status-unified-20261112')
+ROOT=pathlib.Path('/opt/adobe-relay/releases/image-size-auto-20261231')
 spec=importlib.util.spec_from_file_location('audit',ROOT/'audit.py');a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
 sha=(ROOT/'expected-sha').read_text().strip()
 assert a.inspect(a.APP)['Config']['Image']=='adobe-relay:'+sha
@@ -19,6 +19,12 @@ def read(path):
  with urllib.request.urlopen(req,timeout=35) as res:
   assert res.status==200
   return json.load(res)['data']
+for account_id in (3223,3225,3227):
+ account=read('/api/v1/admin/accounts/'+str(account_id))
+ assert account['id']==account_id and account['platform']=='openai' and account['type']=='apikey'
+ models=read('/api/v1/admin/accounts/'+str(account_id)+'/models')
+ assert any(model['id'].startswith('gpt-image-') for model in models)
+print('Read-only OpenAI image model checks passed. No test generation requested.')
 health=read('/api/v1/admin/proxies/clash/health')
 blocked=[node for source in health['sources'] for node in (source.get('blocked_nodes') or [])]
 for source in health['sources']:

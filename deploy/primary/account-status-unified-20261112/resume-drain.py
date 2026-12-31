@@ -1,7 +1,7 @@
 """Continue only the naturally draining canary after the original bounded wait."""
 import fcntl, hashlib, importlib.util, json, pathlib, subprocess, sys, traceback
-ROOT = pathlib.Path('/opt/adobe-relay/releases/account-status-unified-20261112')
-SHA = '871822afc3d6b30d51a2abbbbbcddf5644cd5f89'
+ROOT = pathlib.Path('/opt/adobe-relay/releases/image-size-auto-20261231')
+SHA = '40080e41b2fc81d23393b8c554c7c3d1cf4da74c'
 
 def validate(progress, prepared, image, canary, routed, finished, rule):
  assert progress['step'] == 'failed' and "'drain-canary'" in progress['error']
