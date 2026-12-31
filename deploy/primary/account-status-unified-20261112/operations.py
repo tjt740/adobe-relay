@@ -132,6 +132,18 @@ others={{name:{{'pid':a.inspect(name)['State']['Pid'],'started':item['started'],
 assert all(item['started']==before['containers'][name]['started'] and item['restarts']==before['containers'][name]['restarts'] for name,item in others.items())
 if not (r/'process-preservation.json').exists():a.save('process-preservation.json',{{'at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'passed':True,'other_processes':others,'docs_process':current['docs_process'],'preserved':preserved}})
 for script,out in [('business-verify.py','business-verification.json'),('review-credentials.py','credential-change-review.json'),('route-guard-review.py','route-guard-review.json'),('api-verify.py','api-verification.json'),('observe.py','observation.json'),('verify-deployment.py','deployment-verification.json')]:
+ if script=='verify-deployment.py' and not (r/out).exists():
+  # Keep the original verified helper intact. The existing independent count
+  # assertion must still confirm there is no schedulable Adobe account.
+  original=(r/script).read_text()
+  old="SELECT json_agg(id) FROM (SELECT id FROM accounts"
+  assert original.count(old)==1
+  fixed=original.replace(old,"SELECT coalesce(json_agg(id),'[]'::json) FROM (SELECT id FROM accounts")
+  assert hashlib.sha256(fixed.encode()).hexdigest()=="8e8e9ac5259ef3051f6175abf440a519325d8e76e9dce380f5ef9c079e490998"
+  script='verify-null-safe.py'
+  if not (r/script).exists():
+   with (r/script).open('x') as out_file:out_file.write(fixed)
+  assert (r/script).read_text()==fixed
  if not (r/out).exists():subprocess.run([sys.executable,str(r/script)],check=True,timeout=240)
 """)
 if phase in ('status','verify'):
